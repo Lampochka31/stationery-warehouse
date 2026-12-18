@@ -1,8 +1,6 @@
-﻿#define NOMINMAX
-#include <iostream>
+﻿#include <iostream>
 #include <string>
-#include <limits>
-#include <fstream>
+#include <list>
 #include <windows.h>
 
 using namespace std;
@@ -16,354 +14,215 @@ struct Product {
     int quantity;
 };
 
-// Максимальное количество товаров
-const int MAX_PRODUCTS = 100;
+// Шаблонный класс склада
+template <typename T>
+class Warehouse {
+private:
+    list<T> products;
 
-// Массив товаров
-Product products[MAX_PRODUCTS];
-int productCount = 0;
+public:
 
-// Поиск товара по ID
-int findProduct(int id) {
-    for (int i = 0; i < productCount; i++) {
-        if (products[i].id == id) {
-            return i;
-        }
-    }
-    return -1;
-}
+    // Добавление товара
+    void addProduct() {
+        T p;
 
-// Сохранение товаров в текстовый файл
-void saveProducts() {
-    ofstream file("C:\Users\elisa\Projects");
+        cout << "Введите ID: ";
+        cin >> p.id;
 
-    if (!file.is_open()) {
-        cout << "\nОшибка открытия файла для сохранения!\n";
-        return;
-    }
-
-    for (int i = 0; i < productCount; i++) {
-        file << products[i].id << endl;
-        file << products[i].name << endl;
-        file << products[i].category << endl;
-        file << products[i].price << endl;
-        file << products[i].quantity << endl;
-    }
-
-    file.close();
-}
-
-// Загрузка товаров из текстового файла
-void loadProducts() {
-    ifstream file("C:\Users\elisa\Projects");
-
-    if (!file.is_open()) {
-        return;
-    }
-
-    productCount = 0;
-
-    Product loadedProduct;
-
-    while (productCount < MAX_PRODUCTS &&
-        file >> loadedProduct.id) {
-
-        file.ignore(numeric_limits<streamsize>::max(), '\n');
-
-        if (!getline(file, loadedProduct.name) ||
-            !getline(file, loadedProduct.category)) {
-            break;
+        if (findProduct(p.id) != products.end()) {
+            cout << "Товар с таким ID уже существует!\n";
+            return;
         }
 
-        if (!(file >> loadedProduct.price >>
-            loadedProduct.quantity)) {
-            break;
+        cin.ignore();
+
+        cout << "Название: ";
+        getline(cin, p.name);
+
+        cout << "Категория: ";
+        getline(cin, p.category);
+
+        cout << "Цена: ";
+        cin >> p.price;
+
+        cout << "Количество: ";
+        cin >> p.quantity;
+
+        if (cin.fail() || p.name.empty() ||
+            p.category.empty() || p.price <= 0 ||
+            p.quantity < 0) {
+            cout << "Некорректные данные!\n";
+            cin.clear();
+            cin.ignore(10000, '\n');
+            return;
         }
 
-        file.ignore(numeric_limits<streamsize>::max(), '\n');
+        products.push_back(p);
 
-        if (loadedProduct.name.empty() ||
-            loadedProduct.category.empty() ||
-            loadedProduct.price <= 0 ||
-            loadedProduct.quantity < 0 ||
-            findProduct(loadedProduct.id) != -1) {
-            break;
+        cout << "Товар добавлен!\n";
+    }
+
+    // Поиск товара
+    typename list<T>::iterator findProduct(int id) {
+        for (auto it = products.begin(); it != products.end(); ++it) {
+            if (it->id == id) {
+                return it;
+            }
+        }
+        return products.end();
+    }
+
+    // Просмотр товаров
+    void showProducts() {
+        if (products.empty()) {
+            cout << "\nСклад пуст!\n";
+            return;
         }
 
-        products[productCount] = loadedProduct;
-        productCount++;
+        for (const auto& p : products) {
+            cout << "\nID: " << p.id;
+            cout << "\nНазвание: " << p.name;
+            cout << "\nКатегория: " << p.category;
+            cout << "\nЦена: " << p.price;
+            cout << "\nКоличество: " << p.quantity;
+            cout << "\n-------------------------\n";
+        }
     }
 
-    file.close();
-}
+    // Изменение товара
+    void editProduct() {
+        int id;
 
-// Показать все товары
-void showProducts() {
-    if (productCount == 0) {
-        cout << "\nСклад пуст!\n";
-        return;
+        cout << "Введите ID товара: ";
+        cin >> id;
+
+        auto it = findProduct(id);
+
+        if (it == products.end()) {
+            cout << "Товар не найден!\n";
+            return;
+        }
+
+        cin.ignore();
+
+        cout << "Новое название: ";
+        getline(cin, it->name);
+
+        cout << "Новая категория: ";
+        getline(cin, it->category);
+
+        cout << "Новая цена: ";
+        cin >> it->price;
+
+        if (cin.fail() || it->name.empty() ||
+            it->category.empty() || it->price <= 0) {
+            cout << "Некорректные данные!\n";
+            cin.clear();
+            cin.ignore(10000, '\n');
+            return;
+        }
+
+        cout << "Информация изменена!\n";
     }
 
-    cout << "\n========== СПИСОК ТОВАРОВ ==========\n";
+    // Удаление товара
+    void deleteProduct() {
+        int id;
 
-    for (int i = 0; i < productCount; i++) {
-        cout << "\nID: " << products[i].id;
-        cout << "\nНазвание: " << products[i].name;
-        cout << "\nКатегория: " << products[i].category;
-        cout << "\nЦена: " << products[i].price;
-        cout << "\nКоличество: " << products[i].quantity;
-        cout << "\n------------------------------------\n";
-    }
-}
+        cout << "Введите ID товара: ";
+        cin >> id;
 
-// Добавить новый товар
-void addProduct() {
-    if (productCount >= MAX_PRODUCTS) {
-        cout << "\nСклад заполнен! Нельзя добавить больше товаров.\n";
-        return;
-    }
+        auto it = findProduct(id);
 
-    Product newProduct;
+        if (it == products.end()) {
+            cout << "Товар не найден!\n";
+            return;
+        }
 
-    cout << "\nВведите ID товара: ";
-    cin >> newProduct.id;
+        products.erase(it);
 
-    if (cin.fail()) {
-        cout << "\nОшибка ввода!\n";
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        return;
+        cout << "Товар удалён!\n";
     }
 
-    if (findProduct(newProduct.id) != -1) {
-        cout << "\nТовар с таким ID уже существует!\n";
-        return;
+    // Выдача товара
+    void takeProduct() {
+        int id, amount;
+
+        cout << "Введите ID товара: ";
+        cin >> id;
+
+        auto it = findProduct(id);
+
+        if (it == products.end()) {
+            cout << "Товар не найден!\n";
+            return;
+        }
+
+        cout << "Сколько товара забрать: ";
+        cin >> amount;
+
+        if (cin.fail() || amount <= 0) {
+            cout << "Некорректное количество!\n";
+            cin.clear();
+            cin.ignore(10000, '\n');
+            return;
+        }
+
+        if (amount > it->quantity) {
+            cout << "Недостаточно товара на складе!\n";
+            return;
+        }
+
+        it->quantity -= amount;
+
+        cout << "Товар выдан! Остаток: "
+            << it->quantity << endl;
     }
 
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    // Пополнение товара
+    void replenishProduct() {
+        int id, amount;
 
-    cout << "Введите название товара: ";
-    getline(cin, newProduct.name);
+        cout << "Введите ID товара: ";
+        cin >> id;
 
-    cout << "Введите категорию: ";
-    getline(cin, newProduct.category);
+        auto it = findProduct(id);
 
-    cout << "Введите цену: ";
-    cin >> newProduct.price;
+        if (it == products.end()) {
+            cout << "Товар не найден!\n";
+            return;
+        }
 
-    cout << "Введите количество: ";
-    cin >> newProduct.quantity;
+        cout << "Сколько товара добавить: ";
+        cin >> amount;
 
-    if (cin.fail() ||
-        newProduct.name.empty() ||
-        newProduct.category.empty() ||
-        newProduct.price <= 0 ||
-        newProduct.quantity < 0) {
+        if (cin.fail() || amount <= 0 ||
+            it->quantity > 2147483647 - amount) {
+            cout << "Некорректное количество!\n";
+            cin.clear();
+            cin.ignore(10000, '\n');
+            return;
+        }
 
-        cout << "\nНекорректные данные!\n";
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        return;
+        it->quantity += amount;
+
+        cout << "Количество увеличено! Теперь на складе: "
+            << it->quantity << endl;
     }
-
-    products[productCount] = newProduct;
-    productCount++;
-
-    saveProducts();
-
-    cout << "\nТовар успешно добавлен!\n";
-}
-
-// Изменить информацию о товаре
-void editProduct() {
-    int id;
-
-    cout << "\nВведите ID товара для изменения: ";
-    cin >> id;
-
-    if (cin.fail()) {
-        cout << "\nОшибка ввода!\n";
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        return;
-    }
-
-    int index = findProduct(id);
-
-    if (index == -1) {
-        cout << "\nТовар не найден!\n";
-        return;
-    }
-
-    string newName;
-    string newCategory;
-    double newPrice;
-
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
-
-    cout << "Введите новое название: ";
-    getline(cin, newName);
-
-    cout << "Введите новую категорию: ";
-    getline(cin, newCategory);
-
-    cout << "Введите новую цену: ";
-    cin >> newPrice;
-
-    if (cin.fail() ||
-        newName.empty() ||
-        newCategory.empty() ||
-        newPrice <= 0) {
-
-        cout << "\nНекорректные данные!\n";
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        return;
-    }
-
-    products[index].name = newName;
-    products[index].category = newCategory;
-    products[index].price = newPrice;
-
-    saveProducts();
-
-    cout << "\nИнформация о товаре изменена!\n";
-}
-
-// Удалить товар
-void deleteProduct() {
-    int id;
-
-    cout << "\nВведите ID товара для удаления: ";
-    cin >> id;
-
-    if (cin.fail()) {
-        cout << "\nОшибка ввода!\n";
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        return;
-    }
-
-    int index = findProduct(id);
-
-    if (index == -1) {
-        cout << "\nТовар не найден!\n";
-        return;
-    }
-
-    for (int i = index; i < productCount - 1; i++) {
-        products[i] = products[i + 1];
-    }
-
-    productCount--;
-
-    saveProducts();
-
-    cout << "\nТовар успешно удалён!\n";
-}
-
-// Забрать некоторое количество товара
-void takeProduct() {
-    int id;
-    int amount;
-
-    cout << "\nВведите ID товара: ";
-    cin >> id;
-
-    if (cin.fail()) {
-        cout << "\nОшибка ввода!\n";
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        return;
-    }
-
-    int index = findProduct(id);
-
-    if (index == -1) {
-        cout << "\nТовар не найден!\n";
-        return;
-    }
-
-    cout << "Введите количество товара, которое нужно забрать: ";
-    cin >> amount;
-
-    if (cin.fail() || amount <= 0) {
-        cout << "\nНекорректное количество!\n";
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        return;
-    }
-
-    if (amount > products[index].quantity) {
-        cout << "\nНа складе недостаточно товара!\n";
-        return;
-    }
-
-    products[index].quantity -= amount;
-
-    saveProducts();
-
-    cout << "\nТовар успешно забран!\n";
-    cout << "Остаток на складе: "
-        << products[index].quantity << endl;
-}
-
-// Пополнить количество товара
-void replenishProduct() {
-    int id;
-    int amount;
-
-    cout << "\nВведите ID товара: ";
-    cin >> id;
-
-    if (cin.fail()) {
-        cout << "\nОшибка ввода!\n";
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        return;
-    }
-
-    int index = findProduct(id);
-
-    if (index == -1) {
-        cout << "\nТовар не найден!\n";
-        return;
-    }
-
-    cout << "Введите количество для пополнения: ";
-    cin >> amount;
-
-    if (cin.fail() || amount <= 0 ||
-        products[index].quantity > numeric_limits<int>::max() - amount) {
-
-        cout << "\nНекорректное количество!\n";
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        return;
-    }
-
-    products[index].quantity += amount;
-
-    saveProducts();
-
-    cout << "\nКоличество товара успешно увеличено!\n";
-    cout << "Новое количество: "
-        << products[index].quantity << endl;
-}
+};
 
 // Главное меню
 int main() {
     SetConsoleCP(1251);
     SetConsoleOutputCP(1251);
 
-    // Автоматическая загрузка товаров при запуске
-    loadProducts();
+    Warehouse<Product> warehouse;
 
     int choice;
 
     do {
-        cout << "       СКЛАД КАНЦЕЛЯРСКИХ ТОВАРОВ\n";
-        cout << "========================================\n";
+        cout << "     СКЛАД КАНЦЕЛЯРСКИХ ТОВАРОВ\n";
+        cout << "====================================\n";
         cout << "1. Показать все товары\n";
         cout << "2. Добавить новый товар\n";
         cout << "3. Изменить информацию о товаре\n";
@@ -377,43 +236,43 @@ int main() {
         cin >> choice;
 
         if (cin.fail()) {
-            cout << "\nОшибка! Введите число\n";
+            cout << "Введите число!\n";
             cin.clear();
-            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cin.ignore(10000, '\n');
             continue;
         }
 
         switch (choice) {
         case 1:
-            showProducts();
+            warehouse.showProducts();
             break;
 
         case 2:
-            addProduct();
+            warehouse.addProduct();
             break;
 
         case 3:
-            editProduct();
+            warehouse.editProduct();
             break;
 
         case 4:
-            deleteProduct();
+            warehouse.deleteProduct();
             break;
 
         case 5:
-            takeProduct();
+            warehouse.takeProduct();
             break;
 
         case 6:
-            replenishProduct();
+            warehouse.replenishProduct();
             break;
 
         case 0:
-            cout << "\nПрограмма завершена\n";
+            cout << "Программа завершена!\n";
             break;
 
         default:
-            cout << "\nНеверный пункт меню! Попробуйте снова\n";
+            cout << "Неверный пункт меню!\n";
         }
 
     } while (choice != 0);
